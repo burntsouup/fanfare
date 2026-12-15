@@ -9,11 +9,12 @@ Press a global hotkey and send confetti, applause, fireworks, a “Correct!”
 banner, or one of several other reactions over whatever is on screen.
 
 ```text
-            \       |       /
-             \      |      /
-        ------ F A N F A R E ! ------
-             /      |      \
-            /       |       \
+███████╗ █████╗ ███╗   ██╗███████╗ █████╗ ██████╗ ███████╗
+██╔════╝██╔══██╗████╗  ██║██╔════╝██╔══██╗██╔══██╗██╔════╝
+█████╗  ███████║██╔██╗ ██║█████╗  ███████║██████╔╝█████╗
+██╔══╝  ██╔══██║██║╚██╗██║██╔══╝  ██╔══██║██╔══██╗██╔══╝
+██║     ██║  ██║██║ ╚████║██║     ██║  ██║██║  ██║███████╗
+╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝     ╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝
 ```
 
 ![Fanfare Reactions in action](docs/fanfare-gif.gif)
