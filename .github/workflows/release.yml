@@ -1,18 +1,41 @@
 name: Release
 
-# macOS builds are published to GitHub Releases. Windows ships through the
-# Microsoft Store (npm run package:store, uploaded in Partner Center).
+# A tag builds the Store package as a private workflow artifact and creates a
+# draft GitHub release for macOS. Publish the draft only after Store approval.
 on:
   push:
     tags:
       - 'v*.*.*'
-  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  release:
+  package-store:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - run: npm ci
+
+      - name: Build Microsoft Store package
+        run: npm run package:store
+
+      - name: Upload Microsoft Store package
+        uses: actions/upload-artifact@v7
+        with:
+          name: Fanfare-Store-${{ github.ref_name }}
+          path: release/Fanfare-Store-*.appx
+          if-no-files-found: error
+          retention-days: 30
+
+  release-mac:
+    needs: package-store
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7

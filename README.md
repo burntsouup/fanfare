@@ -15,9 +15,8 @@ disappears.
 The easiest way is the **[Fanfare download page](https://burntsouup.github.io/fanfare/)**.
 
 **Windows.** Get **[Fanfare Reactions from the Microsoft Store](https://apps.microsoft.com/detail/9PLK8DM59NLJ)**.
-It's free, signed by Microsoft, and the Store keeps it up to date. (The
-Windows installer on the [releases page](https://github.com/burntsouup/fanfare/releases/latest)
-is v0.2.5 and is no longer updated; v0.2.5 itself is code-signed.)
+It's free, signed by Microsoft, and the Store keeps it up to date. New
+Windows builds are distributed only through the Store.
 
 **macOS.** Download the `.dmg`, drag the app into Applications. The first time
 you launch it, Gatekeeper will refuse because it isn't notarised yet.
@@ -100,8 +99,9 @@ src/
 - `npm run dev` — start with hot reload
 - `npm run build` — production assets to `out/`
 - `npm run typecheck` — typecheck main + renderer
-- `npm run package:win` / `package:mac` — produce installers in `release/`
+- `npm run package:mac` — produce a macOS installer in `release/`
 - `npm run package:store` — Microsoft Store package (`.appx`) in `release/`, ready to upload to Partner Center
+- `npm run check:release` — verify version, Store identity, and download/release wiring
 - `npm run gen:icons` — regenerate tray, app, and Store tile icons (Windows only; uses PowerShell + System.Drawing)
 
 ## Stack
@@ -111,9 +111,9 @@ file via `electron-store`. Animations are plain CSS/SVG, no Lottie or third-
 party graphics deps.
 
 Windows ships through the Microsoft Store, which signs and updates the app
-(`npm run package:store`). Older GitHub Windows installers (up to v0.2.5) were
-signed with Azure Trusted Signing. macOS builds are published to GitHub
-releases and use `electron-updater`.
+(`npm run package:store`). macOS builds are published as draft GitHub releases,
+then published after the matching Store submission is approved. Older GitHub
+Windows installers (up to v0.2.5) were signed with Azure Trusted Signing.
 
 No accounts, no telemetry, no cloud sync.
 

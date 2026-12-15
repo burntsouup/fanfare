@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Fanfare — hotkey-triggered joy for your presentations</title>
+    <link rel="icon" type="image/png" href="fanfare-icon.png" />
     <meta
       name="description"
       content="Fanfare fires off celebratory animations on a global hotkey — confetti, applause, fireworks — right on top of your screen share. Free for Windows."
@@ -74,6 +75,15 @@
         background-clip: text;
         color: transparent;
         filter: drop-shadow(0 8px 40px rgba(255, 93, 143, 0.35));
+      }
+
+      .site-icon {
+        width: 84px;
+        height: 84px;
+        display: block;
+        margin: 0 auto 1.25rem;
+        border-radius: 22px;
+        box-shadow: 0 18px 50px -20px rgba(0, 0, 0, 0.8);
       }
 
       .headline {
@@ -170,6 +180,7 @@
   </head>
   <body>
     <main>
+      <img class="site-icon" src="fanfare-icon.png" alt="" />
       <h1 class="brand">Fanfare</h1>
       <p class="headline">Fun reactions, one hotkey away.</p>
       <p class="tagline">
@@ -195,9 +206,8 @@
           Completely free — no sign-up, no catch.
         </p>
         <p class="alt-downloads">
-          Prefer a direct download?
-          <a href="https://github.com/burntsouup/fanfare/releases/latest/download/Fanfare-Setup.exe">Windows installer</a>
-          · <a href="https://github.com/burntsouup/fanfare/releases/latest">macOS (.dmg)</a>
+          On macOS?
+          <a href="https://github.com/burntsouup/fanfare/releases/latest">Download the latest .dmg</a>
         </p>
       </div>
     </main>
@@ -234,7 +244,7 @@
       var isWindows = navigator.userAgent.indexOf("Windows") !== -1;
       if (!isWindows) {
         document.getElementById("platformNote").textContent =
-          "The Store version is for Windows 10 & 11. On a Mac, use the macOS download below.";
+          "The Store version is for Windows 10 & 11. Mac users can use the .dmg link below.";
       }
     </script>
   </body>

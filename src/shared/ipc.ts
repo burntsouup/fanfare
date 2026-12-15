@@ -7,6 +7,8 @@ export const IPC = {
   ReactionTest: 'reaction:test',
   HotkeysPause: 'hotkeys:pause',
   HotkeysResume: 'hotkeys:resume',
+  HotkeysStatusGet: 'hotkeys:status:get',
+  HotkeysStatusChanged: 'hotkeys:status:changed',
   DisplaysList: 'displays:list',
   AppGetVersion: 'app:get-version',
   AppIsStoreBuild: 'app:is-store-build',

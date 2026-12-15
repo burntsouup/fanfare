@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { DisplayChoice, DisplayInfo, Reaction, Settings } from '@shared/types'
+import type {
+  DisplayChoice,
+  DisplayInfo,
+  HotkeyStatuses,
+  Reaction,
+  Settings
+} from '@shared/types'
 import { ReactionRow } from './ReactionRow'
 import { HotkeyInput } from './HotkeyInput'
+import { HotkeyStatusLine } from './HotkeyStatusLine'
+import fanfareIcon from '../assets/fanfare-icon.png'
 
 type Tab = 'reactions' | 'settings'
 
@@ -10,23 +18,34 @@ export function SettingsApp(): JSX.Element {
   const [tab, setTab] = useState<Tab>('reactions')
   const [displays, setDisplays] = useState<DisplayInfo[]>([])
   const [isStoreBuild, setIsStoreBuild] = useState(false)
+  const [hotkeyStatuses, setHotkeyStatuses] = useState<HotkeyStatuses | null>(null)
 
   useEffect(() => {
     window.fanfare.getSettings().then(setSettings)
     window.fanfare.listDisplays().then(setDisplays)
     window.fanfare.isStoreBuild().then(setIsStoreBuild)
-    return window.fanfare.onSettingsChanged((next) => setSettings(next))
+    window.fanfare.getHotkeyStatuses().then(setHotkeyStatuses)
+    const stopSettings = window.fanfare.onSettingsChanged((next) => setSettings(next))
+    const stopHotkeys = window.fanfare.onHotkeyStatusChanged((next) =>
+      setHotkeyStatuses(next)
+    )
+    return () => {
+      stopSettings()
+      stopHotkeys()
+    }
   }, [])
 
   const updateReaction = useCallback(async (id: string, patch: Partial<Reaction>) => {
     const next = await window.fanfare.updateReaction(id, patch)
     setSettings(next)
+    setHotkeyStatuses(await window.fanfare.getHotkeyStatuses())
   }, [])
 
   const updateSettings = useCallback(async (patch: Partial<Settings>) => {
     if (!settings) return
     const next = await window.fanfare.updateSettings({ ...settings, ...patch })
     setSettings(next)
+    setHotkeyStatuses(await window.fanfare.getHotkeyStatuses())
   }, [settings])
 
   const conflictHotkeys = useMemo(() => {
@@ -73,7 +92,12 @@ export function SettingsApp(): JSX.Element {
                   <ReactionRow
                     key={r.id}
                     reaction={r}
-                    hotkeyConflict={r.enabled && conflictHotkeys.has(r.hotkey)}
+                    hotkeyStatus={hotkeyStatuses?.reactions[r.id]}
+                    hotkeyConflict={
+                      r.enabled &&
+                      (hotkeyStatuses?.reactions[r.id]?.code === 'conflict' ||
+                        conflictHotkeys.has(r.hotkey))
+                    }
                     onChange={(patch) => updateReaction(r.id, patch)}
                     onTest={() => window.fanfare.testReaction(r.id)}
                   />
@@ -142,6 +166,7 @@ export function SettingsApp(): JSX.Element {
                     value={settings.masterMuteHotkey}
                     onChange={(next) => updateSettings({ masterMuteHotkey: next })}
                   />
+                  <HotkeyStatusLine status={hotkeyStatuses?.master} />
                   <p className="mt-1.5 text-xs text-paper/60">
                     Press anywhere to toggle pause / resume.
                   </p>
@@ -168,9 +193,11 @@ function Header(): JSX.Element {
 
   return (
     <header className="px-6 py-4 border-b border-white/10 flex items-center gap-3">
-      <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-accent to-accent2 grid place-items-center text-lg">
-        👏
-      </div>
+      <img
+        src={fanfareIcon}
+        alt=""
+        className="w-10 h-10 rounded-xl shadow-lg shadow-accent2/10"
+      />
       <div>
         <h1 className="font-display font-semibold leading-none">Fanfare</h1>
         <p className="text-xs text-paper/75 leading-tight mt-0.5">

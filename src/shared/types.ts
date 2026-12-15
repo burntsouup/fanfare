@@ -41,6 +41,27 @@ export type TriggerPayload = {
   phrases?: string[]
 }
 
+export const REDUCED_MOTION_MAX_HOLD_MS = 2500
+
+export type HotkeyStatusCode =
+  | 'active'
+  | 'disabled'
+  | 'paused'
+  | 'unset'
+  | 'conflict'
+  | 'unavailable'
+
+export type HotkeyStatus = {
+  accelerator: string
+  code: HotkeyStatusCode
+  message: string
+}
+
+export type HotkeyStatuses = {
+  master: HotkeyStatus
+  reactions: Record<string, HotkeyStatus>
+}
+
 export type DisplayInfo = {
   id: number
   label: string

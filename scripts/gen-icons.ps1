@@ -39,8 +39,11 @@ $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $res  = Join-Path $root '..\resources'
 $bld  = Join-Path $root '..\build'
 $src  = Join-Path $bld 'source'
+$ui   = Join-Path $root '..\src\renderer\src\assets'
+$docs = Join-Path $root '..\docs'
 New-Item -ItemType Directory -Force -Path $res | Out-Null
 New-Item -ItemType Directory -Force -Path $bld | Out-Null
+New-Item -ItemType Directory -Force -Path $ui | Out-Null
 
 # Loads a PNG and crops it to its visible pixels (square for the color art).
 function Import-Art([string]$path, [bool]$square) {
@@ -121,6 +124,8 @@ New-TemplatePng 44 (Join-Path $res 'tray-iconTemplate@2x.png')
 # electron-builder uses build/icon.png to generate .ico for Win and .icns for macOS.
 New-ColorPng 256 (Join-Path $res 'app-icon.png')
 New-ColorPng 1024 (Join-Path $bld 'icon.png')
+New-ColorPng 256 (Join-Path $ui 'fanfare-icon.png')
+New-ColorPng 512 (Join-Path $docs 'fanfare-icon.png')
 
 # Microsoft Store (AppX) visual assets, picked up from build/appx by electron-builder.
 # Each logo ships at several scales so Windows can choose a crisp one per DPI.

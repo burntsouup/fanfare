@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
-import type { TriggerPayload } from '@shared/types'
+import {
+  REDUCED_MOTION_MAX_HOLD_MS,
+  type TriggerPayload
+} from '@shared/types'
 import { Applause } from './animations/Applause'
 import { Confetti } from './animations/Confetti'
 import { Fireworks } from './animations/Fireworks'
@@ -11,9 +14,6 @@ import { EmojiBurst } from './animations/EmojiBurst'
 import { PixelCrowd } from './animations/PixelCrowd'
 
 type ActiveTrigger = TriggerPayload & { key: number }
-
-// A static frame doesn't earn the user's full durationMs.
-const REDUCED_MOTION_MAX_HOLD_MS = 2500
 
 export function OverlayApp(): JSX.Element {
   const [active, setActive] = useState<ActiveTrigger | null>(null)

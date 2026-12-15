@@ -13,16 +13,22 @@ import {
 } from 'electron'
 import { join } from 'node:path'
 import { existsSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
 import { autoUpdater } from 'electron-updater'
 import { getSettings, setSettings, updateReaction } from './store'
 import { IPC } from '../shared/ipc'
 import type {
   DisplayInfo,
+  HotkeyStatus,
+  HotkeyStatuses,
   Reaction,
   Settings,
   TriggerPayload
 } from '../shared/types'
-import { DEFAULT_APPLAUSE_PHRASES } from '../shared/types'
+import {
+  DEFAULT_APPLAUSE_PHRASES,
+  REDUCED_MOTION_MAX_HOLD_MS
+} from '../shared/types'
 
 // electron-vite globals: __dirname -> out/main; ELECTRON_RENDERER_URL set in dev.
 const isDev = !!process.env['ELECTRON_RENDERER_URL']
@@ -35,6 +41,7 @@ let settingsWindow: BrowserWindow | null = null
 let overlayWindow: BrowserWindow | null = null
 let tray: Tray | null = null
 let isQuitting = false
+let overlayHideTimer: NodeJS.Timeout | null = null
 
 function resourcePath(name: string): string {
   const devPath = join(__dirname, '../../resources', name)
@@ -211,13 +218,51 @@ function triggerReaction(reaction: Reaction): void {
           : DEFAULT_APPLAUSE_PHRASES
         : undefined
   }
+  if (overlayHideTimer) clearTimeout(overlayHideTimer)
   overlayWindow.webContents.send(IPC.OverlayTrigger, payload)
+  const holdMs = settings.reducedMotion
+    ? Math.min(reaction.durationMs, REDUCED_MOTION_MAX_HOLD_MS)
+    : reaction.durationMs
+  overlayHideTimer = setTimeout(() => {
+    if (overlayWindow && !overlayWindow.isDestroyed()) overlayWindow.hide()
+    overlayHideTimer = null
+  }, holdMs + 150)
 }
 
 // ---------- hotkey registration ----------
 
 let registeredAccelerators: string[] = []
 let masterMuteAccelerator: string | null = null
+let hotkeyStatuses: HotkeyStatuses = {
+  master: {
+    accelerator: '',
+    code: 'unset',
+    message: 'No master shortcut is set.'
+  },
+  reactions: {}
+}
+
+function normalizeAccelerator(accelerator: string): string {
+  return accelerator
+    .split('+')
+    .map((part) => part.trim().toLowerCase())
+    .filter(Boolean)
+    .join('+')
+}
+
+function makeHotkeyStatus(
+  accelerator: string,
+  code: HotkeyStatus['code'],
+  message: string
+): HotkeyStatus {
+  return { accelerator, code, message }
+}
+
+function publishHotkeyStatuses(): void {
+  if (settingsWindow && !settingsWindow.isDestroyed()) {
+    settingsWindow.webContents.send(IPC.HotkeysStatusChanged, hotkeyStatuses)
+  }
+}
 
 // Keep master mute registration isolated from reaction registration.
 // Re-registering an accelerator from inside its own callback is unreliable
@@ -226,7 +271,16 @@ let masterMuteAccelerator: string | null = null
 // just because the pause state flipped.
 function applyMasterMuteRegistration(settings: Settings): void {
   const desired = settings.masterMuteHotkey || null
-  if (masterMuteAccelerator === desired) return
+  if (!desired) {
+    hotkeyStatuses.master = makeHotkeyStatus('', 'unset', 'No master shortcut is set.')
+  } else if (masterMuteAccelerator === desired) {
+    hotkeyStatuses.master = makeHotkeyStatus(
+      desired,
+      'active',
+      'The master shortcut is ready.'
+    )
+    return
+  }
 
   if (masterMuteAccelerator) {
     globalShortcut.unregister(masterMuteAccelerator)
@@ -235,9 +289,27 @@ function applyMasterMuteRegistration(settings: Settings): void {
   if (!desired) return
   try {
     const ok = globalShortcut.register(desired, () => toggleMasterMute())
-    if (ok) masterMuteAccelerator = desired
-    else console.warn('[fanfare] failed to register master mute hotkey', desired)
+    if (ok) {
+      masterMuteAccelerator = desired
+      hotkeyStatuses.master = makeHotkeyStatus(
+        desired,
+        'active',
+        'The master shortcut is ready.'
+      )
+    } else {
+      hotkeyStatuses.master = makeHotkeyStatus(
+        desired,
+        'unavailable',
+        'Windows or another app has already reserved this shortcut.'
+      )
+      console.warn('[fanfare] failed to register master mute hotkey', desired)
+    }
   } catch (err) {
+    hotkeyStatuses.master = makeHotkeyStatus(
+      desired,
+      'unavailable',
+      'This shortcut is not valid on this system.'
+    )
     console.warn('[fanfare] invalid master mute accelerator', desired, err)
   }
 }
@@ -245,23 +317,88 @@ function applyMasterMuteRegistration(settings: Settings): void {
 function applyReactionHotkeys(settings: Settings): void {
   for (const acc of registeredAccelerators) globalShortcut.unregister(acc)
   registeredAccelerators = []
-  if (settings.hotkeysPaused) return
+  hotkeyStatuses.reactions = {}
+
+  const enabled = settings.reactions.filter(
+    (reaction) => reaction.enabled && reaction.hotkey
+  )
+  const acceleratorCounts = new Map<string, number>()
+  for (const reaction of enabled) {
+    const key = normalizeAccelerator(reaction.hotkey)
+    acceleratorCounts.set(key, (acceleratorCounts.get(key) ?? 0) + 1)
+  }
+  const masterKey = normalizeAccelerator(settings.masterMuteHotkey)
 
   for (const reaction of settings.reactions) {
-    if (!reaction.enabled || !reaction.hotkey) continue
-    // Never let a reaction's hotkey clobber the master mute binding.
-    if (reaction.hotkey === masterMuteAccelerator) {
+    if (!reaction.enabled) {
+      hotkeyStatuses.reactions[reaction.id] = makeHotkeyStatus(
+        reaction.hotkey,
+        'disabled',
+        'Turn this reaction on to register its shortcut.'
+      )
+      continue
+    }
+    if (!reaction.hotkey) {
+      hotkeyStatuses.reactions[reaction.id] = makeHotkeyStatus(
+        '',
+        'unset',
+        'Choose a shortcut to trigger this reaction globally.'
+      )
+      continue
+    }
+    if (settings.hotkeysPaused) {
+      hotkeyStatuses.reactions[reaction.id] = makeHotkeyStatus(
+        reaction.hotkey,
+        'paused',
+        'Hotkeys are paused. The master shortcut can resume them.'
+      )
+      continue
+    }
+
+    const normalized = normalizeAccelerator(reaction.hotkey)
+    if (masterKey && normalized === masterKey) {
+      hotkeyStatuses.reactions[reaction.id] = makeHotkeyStatus(
+        reaction.hotkey,
+        'conflict',
+        'This shortcut is already used by the master shortcut.'
+      )
       console.warn(
         '[fanfare] skipping reaction hotkey that collides with master mute:',
         reaction.hotkey
       )
       continue
     }
+    if ((acceleratorCounts.get(normalized) ?? 0) > 1) {
+      hotkeyStatuses.reactions[reaction.id] = makeHotkeyStatus(
+        reaction.hotkey,
+        'conflict',
+        'Another enabled reaction uses this shortcut.'
+      )
+      continue
+    }
     try {
       const ok = globalShortcut.register(reaction.hotkey, () => triggerReaction(reaction))
-      if (ok) registeredAccelerators.push(reaction.hotkey)
-      else console.warn('[fanfare] failed to register', reaction.hotkey)
+      if (ok) {
+        registeredAccelerators.push(reaction.hotkey)
+        hotkeyStatuses.reactions[reaction.id] = makeHotkeyStatus(
+          reaction.hotkey,
+          'active',
+          'This shortcut is ready.'
+        )
+      } else {
+        hotkeyStatuses.reactions[reaction.id] = makeHotkeyStatus(
+          reaction.hotkey,
+          'unavailable',
+          'Windows or another app has already reserved this shortcut.'
+        )
+        console.warn('[fanfare] failed to register', reaction.hotkey)
+      }
     } catch (err) {
+      hotkeyStatuses.reactions[reaction.id] = makeHotkeyStatus(
+        reaction.hotkey,
+        'unavailable',
+        'This shortcut is not valid on this system.'
+      )
       console.warn('[fanfare] invalid accelerator', reaction.hotkey, err)
     }
   }
@@ -270,6 +407,7 @@ function applyReactionHotkeys(settings: Settings): void {
 function registerHotkeys(settings: Settings): void {
   applyMasterMuteRegistration(settings)
   applyReactionHotkeys(settings)
+  publishHotkeyStatuses()
 }
 
 // Windows silently drops globalShortcut (RegisterHotKey) bindings across system
@@ -296,6 +434,7 @@ function toggleMasterMute(): void {
   // Only reaction hotkeys need re-applying here — the master mute binding
   // is the very callback we're inside, so leave it alone.
   applyReactionHotkeys(saved)
+  publishHotkeyStatuses()
   refreshTrayMenu()
   if (settingsWindow && !settingsWindow.isDestroyed()) {
     settingsWindow.webContents.send(IPC.SettingsChanged, saved)
@@ -304,12 +443,29 @@ function toggleMasterMute(): void {
 
 // ---------- IPC ----------
 
-// Reject IPC from any frame whose URL is not our bundled HTML or the dev server.
+function isTrustedRendererUrl(rawUrl: string): boolean {
+  if (RENDERER_DEV_URL) {
+    try {
+      const candidate = new URL(rawUrl)
+      const devServer = new URL(RENDERER_DEV_URL)
+      return (
+        candidate.origin === devServer.origin &&
+        (candidate.pathname === '/settings.html' || candidate.pathname === '/overlay.html')
+      )
+    } catch {
+      return false
+    }
+  }
+
+  return (
+    rawUrl === pathToFileURL(rendererPath('settings')).href ||
+    rawUrl === pathToFileURL(rendererPath('overlay')).href
+  )
+}
+
+// Reject IPC from any frame other than our two bundled renderer documents.
 function isTrustedSender(evt: Electron.IpcMainInvokeEvent): boolean {
-  const url = evt.senderFrame?.url ?? ''
-  if (RENDERER_DEV_URL && url.startsWith(RENDERER_DEV_URL)) return true
-  if (url.startsWith('file://')) return true
-  return false
+  return isTrustedRendererUrl(evt.senderFrame?.url ?? '')
 }
 
 function registerIpc(): void {
@@ -352,6 +508,11 @@ function registerIpc(): void {
   ipcMain.handle(IPC.HotkeysResume, (evt) => {
     if (!isTrustedSender(evt)) throw new Error('untrusted sender')
     registerHotkeys(getSettings())
+  })
+
+  ipcMain.handle(IPC.HotkeysStatusGet, (evt) => {
+    if (!isTrustedSender(evt)) throw new Error('untrusted sender')
+    return hotkeyStatuses
   })
 
   ipcMain.handle(IPC.DisplaysList, (evt) => {
@@ -475,9 +636,7 @@ function refreshTrayMenu(): void {
 // preload exploits that try to swap the page to an attacker-controlled origin.
 function lockDownNavigation(win: BrowserWindow): void {
   win.webContents.on('will-navigate', (e, url) => {
-    const allowedDev = RENDERER_DEV_URL && url.startsWith(RENDERER_DEV_URL)
-    const allowedFile = url.startsWith('file://')
-    if (!allowedDev && !allowedFile) {
+    if (!isTrustedRendererUrl(url)) {
       e.preventDefault()
       safeOpenExternal(url)
     }
@@ -526,7 +685,9 @@ app.whenReady().then(() => {
   registerIpc()
   createOverlayWindow()
   createTray()
-  createSettingsWindow()
+  if (!settings.hasSeenWelcome || !tray) {
+    createSettingsWindow()
+  }
   registerHotkeys(settings)
   setupAutoUpdates()
 
@@ -546,6 +707,10 @@ app.on('before-quit', () => {
 
 app.on('will-quit', () => {
   globalShortcut.unregisterAll()
+  if (overlayHideTimer) {
+    clearTimeout(overlayHideTimer)
+    overlayHideTimer = null
+  }
   if (tray) {
     tray.destroy()
     tray = null

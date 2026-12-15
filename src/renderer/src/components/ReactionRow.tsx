@@ -1,10 +1,16 @@
-import type { Reaction, ReactionPosition } from '@shared/types'
+import type {
+  HotkeyStatus,
+  Reaction,
+  ReactionPosition
+} from '@shared/types'
 import { DEFAULT_APPLAUSE_PHRASES } from '@shared/types'
 import { HotkeyInput } from './HotkeyInput'
+import { HotkeyStatusLine } from './HotkeyStatusLine'
 
 type Props = {
   reaction: Reaction
   hotkeyConflict?: boolean
+  hotkeyStatus?: HotkeyStatus
   onChange: (patch: Partial<Reaction>) => void
   onTest: () => void
 }
@@ -15,7 +21,13 @@ const POSITIONS: { value: ReactionPosition; label: string }[] = [
   { value: 'random', label: 'Random' }
 ]
 
-export function ReactionRow({ reaction, hotkeyConflict, onChange, onTest }: Props): JSX.Element {
+export function ReactionRow({
+  reaction,
+  hotkeyConflict,
+  hotkeyStatus,
+  onChange,
+  onTest
+}: Props): JSX.Element {
   return (
     <div
       className={`rounded-xl border p-4 transition ${
@@ -31,7 +43,6 @@ export function ReactionRow({ reaction, hotkeyConflict, onChange, onTest }: Prop
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <h3 className="font-semibold">{reaction.name}</h3>
-            <span className="text-xs text-paper/60">id: {reaction.id}</span>
             {hotkeyConflict && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-400/15 text-amber-300 border border-amber-400/40">
                 <span aria-hidden="true">⚠</span>
@@ -64,11 +75,7 @@ export function ReactionRow({ reaction, hotkeyConflict, onChange, onTest }: Prop
             value={reaction.hotkey}
             onChange={(next) => onChange({ hotkey: next })}
           />
-          {hotkeyConflict && (
-            <div className="mt-1.5 text-xs text-amber-300">
-              Another enabled reaction uses this hotkey — only one will fire.
-            </div>
-          )}
+          <HotkeyStatusLine status={hotkeyStatus} />
         </Field>
         <Field label={`Duration: ${(reaction.durationMs / 1000).toFixed(1)}s`}>
           <input
