@@ -47,7 +47,28 @@ jobs:
 
       - run: npm ci
 
-      - name: Build & publish (macOS)
-        run: npm run release:mac
+      - name: Build macOS packages
+        run: npm run package:mac
+
+      - name: Create draft release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" \
+              --draft \
+              --verify-tag \
+              --title "${GITHUB_REF_NAME#v}" \
+              --generate-notes
+
+      - name: Upload macOS packages
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          gh release upload "$GITHUB_REF_NAME" \
+            release/*.dmg \
+            release/*.dmg.blockmap \
+            release/latest-mac.yml \
+            --clobber

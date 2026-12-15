@@ -48,7 +48,7 @@ if (/Fanfare-Setup\.exe/.test(downloadPage)) {
 }
 
 const workflow = await read('.github/workflows/release.yml')
-for (const expected of ['npm run package:store', 'npm run release:mac', 'upload-artifact@']) {
+for (const expected of ['npm run package:store', 'npm run package:mac', 'upload-artifact@']) {
   if (!workflow.includes(expected)) {
     errors.push(`release workflow is missing "${expected}"`)
   }
