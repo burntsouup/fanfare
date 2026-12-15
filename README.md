@@ -1,29 +1,45 @@
-# Fanfare
+<p align="center">
+  <img src="docs/fanfare-icon.png" alt="Fanfare Reactions icon" width="112">
+</p>
 
-A tray app that fires off celebratory animations on a global hotkey.
+# Fanfare Reactions
 
-I built this for the people who run webinars, classes, training sessions, and
-streams and want a fun way to react during a live screen share without leaving
-their slides. The animation lands on top of whatever you're showing (yes,
-including a Teams or Zoom share), runs for a couple of seconds, and then
-disappears.
+A small tray app for making virtual presentations feel a little less flat.
+Press a global hotkey and send confetti, applause, fireworks, a “Correct!”
+banner, or one of several other reactions over whatever is on screen.
 
-![Fanfare in action](docs/fanfare-gif.gif)
+```text
+            \       |       /
+             \      |      /
+        ------ F A N F A R E ! ------
+             /      |      \
+            /       |       \
+```
 
-## Install
+![Fanfare Reactions in action](docs/fanfare-gif.gif)
 
-The easiest way is the **[Fanfare download page](https://burntsouup.github.io/fanfare/)**.
+I made this for trainers, teachers, facilitators, and anyone else who spends a
+lot of time on calls. It runs out of the way in the tray, then shows up for a
+few seconds when you need to celebrate an answer, reward participation, or
+simply wake the room up.
 
-**Windows.** Get **[Fanfare Reactions from the Microsoft Store](https://apps.microsoft.com/detail/9PLK8DM59NLJ)**.
-It's free, signed by Microsoft, and the Store keeps it up to date. New
-Windows builds are distributed only through the Store.
+## Get it
 
-**macOS.** Download the `.dmg`, drag the app into Applications. The first time
-you launch it, Gatekeeper will refuse because it isn't notarised yet.
-Right-click the app → *Open* → *Open* in the dialog. After that it'll launch
-normally.
+### Windows
 
-Or build from source:
+Install **[Fanfare Reactions from the Microsoft Store](https://apps.microsoft.com/detail/9PLK8DM59NLJ)**.
+It is free, Microsoft-signed, and updates automatically. The Store package
+supports x64 Windows 10 version 1809 or newer, and Windows 11.
+
+### macOS
+
+Download the current `.dmg` from
+**[GitHub Releases](https://github.com/burntsouup/fanfare/releases/latest)**.
+Drag it to Applications. The first time, macOS will refuse to open it because
+it is not notarised. Right-click the app in Finder, choose **Open**, then
+choose **Open** in the dialog. After that it launches normally.
+
+### From source
 
 ```bash
 git clone https://github.com/burntsouup/fanfare
@@ -32,91 +48,117 @@ npm install
 npm run dev
 ```
 
-## Hotkeys
+## What it can do
 
-| Reaction         | Default      | On at install |
-| ---------------- | ------------ | ------------- |
-| 👏 Applause      | Ctrl+Alt+A   | yes           |
-| 🎊 Confetti      | Ctrl+Alt+C   | yes           |
-| 🎆 Fireworks     | Ctrl+Alt+F   | yes           |
-| 🎲 Random        | Ctrl+Alt+R   | yes           |
-| 💖 Pixel Hearts  | Ctrl+Alt+H   | no            |
-| ✅ "Correct!"    | Ctrl+Alt+Q   | no            |
-| ⭐ Gold Stars    | Ctrl+Alt+G   | no            |
-| 🕹️ Retro SUCCESS | Ctrl+Alt+S   | no            |
-| 🥳 Emoji Burst   | Ctrl+Alt+E   | no            |
-| 🙋 Pixel Crowd   | Ctrl+Alt+P   | no            |
+- Trigger reactions from anywhere with global hotkeys
+- Fire a reaction from the tray menu when a shortcut is not convenient
+- Pick which monitor should show the animation
+- Test reactions before going live
+- Adjust duration, position, and enabled/disabled state
+- Write custom praise phrases for Applause
+- Use Random to choose from the enabled reactions
+- Pause every reaction hotkey with one master shortcut
+- Respect reduced-motion preferences with static reaction frames
 
-On macOS, swap Ctrl+Alt for ⌘+⌥. Reactions that aren't on at install have
-suggested hotkeys but they don't actually register until you toggle them on,
-so they won't fight with app shortcuts you already use.
+## Default hotkeys
 
-`Random` picks a random *enabled* reaction at trigger time. Useful if you want
-variety without remembering nine different shortcuts.
+On macOS, use Command + Option instead of Ctrl + Alt.
 
-## A few useful behaviours
+| Reaction | Default shortcut | On at first launch |
+| --- | --- | --- |
+| 👏 Applause | Ctrl + Alt + A | yes |
+| 🎊 Confetti | Ctrl + Alt + C | yes |
+| 🎆 Fireworks | Ctrl + Alt + F | yes |
+| 🎲 Randomizer | Ctrl + Alt + R | yes |
+| 💖 Pixel Hearts | Ctrl + Alt + H | no |
+| ✅ “Correct!” Popup | Ctrl + Alt + Q | no |
+| ⭐ Gold Stars | Ctrl + Alt + G | no |
+| 🕹️ Retro Success | Ctrl + Alt + S | no |
+| 🥳 Emoji Burst | Ctrl + Alt + E | no |
+| 🙋 Pixel Crowd | Ctrl + Alt + P | no |
 
-Closing the settings window hides it to the tray; the hotkeys keep working.
-Use the tray menu (right-click the icon) to trigger reactions manually, pause
-all hotkeys, or quit.
+Every hotkey is editable. The app shows whether a shortcut is ready, conflicts
+with another Fanfare shortcut, or is unavailable because Windows or another
+application already owns it.
 
-If you've got more than one display, the overlay shows up on whichever screen
-the mouse is on. You can pin it to the primary display or a specific one in
-Settings.
+**Ctrl + Alt + 0** pauses or resumes all reaction hotkeys. That is editable too.
 
-If you need to type something that contains one of your reaction shortcuts,
-**Ctrl+Alt+0** (configurable) toggles all hotkeys on and off.
+## A few useful details
 
-## Adding a new reaction
+- Closing Settings hides it to the tray; it does not quit the app.
+- Use **Open Fanfare** from the tray when you need the Settings window again.
+- Settings opens on first use; after you dismiss the welcome card, later
+  launches stay in the tray.
+- Reactions can follow the cursor's display, use the primary display, or stay on
+  one selected display.
+- Settings are saved locally. There are no accounts, analytics, or cloud sync.
 
-1. Add an entry to `DEFAULT_SETTINGS.reactions` in
-   [src/shared/types.ts](src/shared/types.ts) with a unique `id` and `animationKey`.
-2. Build the animation component under
+The Microsoft Store version has no network dependency. The GitHub/macOS version
+checks this repository for app updates.
+
+## Development
+
+The app is Electron + electron-vite, React, TypeScript, and Tailwind. Animations
+are plain CSS and React components; there is no animation service or graphics
+dependency to pay for.
+
+Useful commands:
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Run the app with hot reload |
+| `npm run typecheck` | Check the main and renderer TypeScript |
+| `npm run build` | Build production assets |
+| `npm run package:store` | Build the Microsoft Store `.appx` |
+| `npm run package:mac` | Build a local macOS `.dmg` |
+| `npm run check:release` | Check version, Store identity, and download/release wiring |
+| `npm run gen:icons` | Regenerate tray, app, web, and Store icons |
+
+### Adding a reaction
+
+1. Add it to `DEFAULT_SETTINGS.reactions` in
+   [src/shared/types.ts](src/shared/types.ts).
+2. Add the animation under
    [src/renderer/src/components/animations](src/renderer/src/components/animations).
-3. Wire the `animationKey` into the switch in
+3. Add its animation key to
    [src/renderer/src/components/OverlayApp.tsx](src/renderer/src/components/OverlayApp.tsx).
-   Add the key to the `fullScreen` list there too if the animation needs the
-   whole overlay area.
+   If it fills the whole display, add the key to the `fullScreen` list too.
 
-Settings UI, hotkey registration, tray menu, randomizer eligibility — all
-generic, no extra wiring needed.
+The settings UI, tray menu, shortcut registration, and Randomizer are driven by
+the reaction list, so most additions do not need UI-specific wiring.
 
-## Layout
+### Releases
 
-```
-resources/   tray + app icons (regen with `npm run gen:icons`)
-build/       packaging icons, incl. Microsoft Store tiles in build/appx/
-scripts/     one-off dev scripts
+Windows is distributed through the Microsoft Store. macOS is built through
+GitHub Actions.
+
+The release guard and workflow keep a tag, package version, draft GitHub
+release, and Store submission in step. The draft is published only after the
+matching Store package is approved.
+
+Older Windows installers from before the Store migration remain at v0.2.5 and
+are not updated.
+
+## Project layout
+
+```text
+build/       packaging artwork and Microsoft Store tiles
+docs/        GitHub Pages site and demo recordings
+resources/   app and tray icons
+scripts/     icon generation and release checks
 src/
-├── main/      Electron main: windows, hotkeys, tray, store, IPC
-├── preload/   contextBridge APIs for each window
-├── renderer/  React UIs (settings + overlay) + shared Tailwind CSS
-└── shared/    Types + IPC channel names shared across processes
+├── main/      Electron main process, windows, hotkeys, tray, IPC
+├── preload/   narrow contextBridge APIs
+├── renderer/  Settings UI and screen overlay
+└── shared/    shared types and IPC channel names
 ```
 
-## Scripts
+## Privacy and support
 
-- `npm run dev` — start with hot reload
-- `npm run build` — production assets to `out/`
-- `npm run typecheck` — typecheck main + renderer
-- `npm run package:mac` — produce a macOS installer in `release/`
-- `npm run package:store` — Microsoft Store package (`.appx`) in `release/`, ready to upload to Partner Center
-- `npm run check:release` — verify version, Store identity, and download/release wiring
-- `npm run gen:icons` — regenerate tray, app, and Store tile icons (Windows only; uses PowerShell + System.Drawing)
-
-## Stack
-
-Electron + electron-vite, React, TypeScript, Tailwind. Settings live in a JSON
-file via `electron-store`. Animations are plain CSS/SVG, no Lottie or third-
-party graphics deps.
-
-Windows ships through the Microsoft Store, which signs and updates the app
-(`npm run package:store`). macOS builds are published as draft GitHub releases,
-then published after the matching Store submission is approved. Older GitHub
-Windows installers (up to v0.2.5) were signed with Azure Trusted Signing.
-
-No accounts, no telemetry, no cloud sync.
+No account is needed for Fanfare itself. Read the
+[privacy policy](https://burntsouup.github.io/fanfare/privacy.html) or report a
+problem in [GitHub Issues](https://github.com/burntsouup/fanfare/issues).
 
 ## License
 
-[MIT](LICENSE).
+[MIT](LICENSE)

@@ -126,6 +126,8 @@ New-ColorPng 256 (Join-Path $res 'app-icon.png')
 New-ColorPng 1024 (Join-Path $bld 'icon.png')
 New-ColorPng 256 (Join-Path $ui 'fanfare-icon.png')
 New-ColorPng 512 (Join-Path $docs 'fanfare-icon.png')
+New-ColorPng 32 (Join-Path $docs 'favicon-32.png')
+New-ColorPng 180 (Join-Path $docs 'apple-touch-icon.png')
 
 # Microsoft Store (AppX) visual assets, picked up from build/appx by electron-builder.
 # Each logo ships at several scales so Windows can choose a crisp one per DPI.
